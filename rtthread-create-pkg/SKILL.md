@@ -121,6 +121,27 @@ description: >-
 - `CPPPATH` 默认包含 `inc/`
 - 仅在 `GetDepend('PKG_USING_<PKG_NAME>')` 时编译 `src/*.c`
 - 可选包含 `examples/SConscript`
+- 必须先初始化 `group = []`，再在 `if GetDepend([...]):` 内追加源文件，
+  并在条件块外统一 `Return('group')`：包宏关闭时脚本仍返回空列表，
+  父脚本可继续累加；若漏掉初始化或把 `Return('group')` 写在条件块内，
+  宏关闭时会隐式返回 `None`，父脚本累加时报 `TypeError`。
+
+模板：
+
+```python
+from building import *
+
+cwd = GetCurrentDir()
+CPPPATH = [cwd + '/inc']
+
+group = []
+if GetDepend(['PKG_USING_<PKG_NAME>']):
+    src = Glob('src/*.c')
+    group = DefineGroup('<pkg-name>', src, depend=['PKG_USING_<PKG_NAME>'],
+                        CPPPATH=CPPPATH)
+
+Return('group')
+```
 
 ### 3) Public Header (`inc/<pkg_name>.h`)
 
@@ -178,6 +199,7 @@ description: >-
 - [ ] 头文件在 `inc/`，实现文件在 `src/`
 - [ ] 包内 `Kconfig` 已创建并可管理核心配置
 - [ ] `SConscript` 使用 `GetDepend()` 做条件编译
+- [ ] `SConscript` 先初始化 `group = []`，并在条件块外统一 `Return('group')`
 - [ ] README 与示例可帮助用户快速上手
 - [ ] docs 含 Markdown 与 PlantUML 源文件
 - [ ] 索引模板（`Kconfig` + `package.json`）可用于 packages 仓库
